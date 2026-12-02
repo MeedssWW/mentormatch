@@ -480,12 +480,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     var actions = document.querySelector('.header-actions');
     if (!actions) return;
     var page = document.body.dataset.page;
-    var dbTag = USE_API ? '<span class="db-badge" title="Подключён Django + SQLite/PostgreSQL">БД подключена</span>' : '';
 
     if (page === 'login' || page === 'register') {
-      if (dbTag && !actions.querySelector('.db-badge')) {
-        actions.insertAdjacentHTML('afterbegin', dbTag);
-      }
       return;
     }
 
@@ -494,15 +490,13 @@ document.addEventListener('DOMContentLoaded', async function () {
       var role = getRole();
       var roleLabel = role === 'mentor' ? 'Ментор' : role === 'admin' ? 'Админ' : 'Ученик';
       actions.innerHTML =
-        dbTag +
         '<a class="user-pill" href="' + (role === 'admin' ? 'admin.html' : 'profile.html') + '" title="Открыть кабинет">' +
         '<span class="user-pill-name">' + escapeHtml(user.firstName) + '</span>' +
-        '<span class="role-badge role-' + escapeHtml(role) + '">' + roleLabel + '</span>' +
+        '<span class="role-badge role-' + escapeHtml(role) + '">· ' + roleLabel + '</span>' +
         '</a>' +
         '<a class="btn btn-outline btn-small" data-logout href="login.html">Выйти</a>';
     } else {
       actions.innerHTML =
-        dbTag +
         '<a class="btn btn-outline btn-small" href="login.html">Войти</a>' +
         '<a class="btn btn-small btn-primary" href="register.html">Регистрация</a>';
     }
@@ -1396,12 +1390,17 @@ document.addEventListener('DOMContentLoaded', async function () {
       var allChats = getChats();
       var ids = Object.keys(allChats);
 
+      var allOffers = getOffers();
       var listHtml = ids.map(function (id) {
         var thread = allChats[id];
         var m = mentorsMap[thread.mentorId] || mentorsMap.anna;
         var lastMsg = thread.messages.slice(-1)[0];
+        var threadOffer = allOffers.filter(function (o) { return o.chat === id; }).slice(-1)[0];
         var peer = role === 'mentor' ? (thread.studentName || 'Ученик') : m.name;
         var subtitle = role === 'mentor' ? ('для ' + m.name) : '';
+        var preview = threadOffer
+          ? ('Оффер: ' + formatPrice(threadOffer.amount) + ' ₸ (' + threadOffer.status + ')')
+          : (lastMsg ? lastMsg.text : 'Новый диалог');
         var initials = role === 'mentor'
           ? makeInitials(peer.split(' ')[0], peer.split(' ')[1])
           : (m.initials || makeInitials(m.firstName, m.lastName));
@@ -1409,7 +1408,7 @@ document.addEventListener('DOMContentLoaded', async function () {
           '<span class="avatar">' + escapeHtml(initials) + '</span>' +
           '<span class="dialog-meta"><b class="dialog-name">' + escapeHtml(peer) + '</b>' +
           (subtitle ? '<span class="dialog-sub">' + escapeHtml(subtitle) + '</span>' : '') +
-          '<span class="dialog-last">' + escapeHtml(lastMsg ? lastMsg.text : 'Новый диалог') + '</span></span></a>';
+          '<span class="dialog-last">' + escapeHtml(preview) + '</span></span></a>';
       }).join('');
 
       var activeThread = allChats[selected];
@@ -1429,7 +1428,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
       var toolbarBtn = role === 'mentor'
         ? '<button id="create-offer" class="btn btn-small btn-primary offer-button" type="button">Создать оффер</button>'
-        : '<button id="notify-payment" class="btn btn-small btn-outline offer-button" type="button">Я оплатил</button>';
+        : '';
 
       root.innerHTML =
         '<div class="chat-shell">' +
@@ -1449,7 +1448,7 @@ document.addEventListener('DOMContentLoaded', async function () {
           '</section>' +
         '</div>' +
         '<p class="chat-back"><a href="index.html">← Вернуться в каталог менторов</a> · <a href="orders.html">Перейти в «Мои заказы»</a></p>' +
-        (role === 'mentor' ? offerModal(activeMentor) : paymentModal(activeMentor));
+        (role === 'mentor' ? offerModal(activeMentor) : '');
 
       topicParam = '';
       renderTimelineItems();
@@ -1673,6 +1672,8 @@ document.addEventListener('DOMContentLoaded', async function () {
               description: desc, amount: amount, card: digits
             });
             render();
+            var noticeApi = document.querySelector('#chat-notice');
+            if (noticeApi) { noticeApi.textContent = 'Оффер отправлен ученику.'; noticeApi.classList.add('show'); }
           } catch (err) {
             errorEl.textContent = err.message;
             errorEl.classList.add('show');
@@ -1693,6 +1694,8 @@ document.addEventListener('DOMContentLoaded', async function () {
         });
         save('mmOffers', offers);
         render();
+        var noticeLocal = document.querySelector('#chat-notice');
+        if (noticeLocal) { noticeLocal.textContent = 'Оффер отправлен ученику.'; noticeLocal.classList.add('show'); }
       });
 
       var notifyBtn = document.querySelector('#notify-payment');
