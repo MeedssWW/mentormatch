@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вход — MentorMatch</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="login">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">Mentor<span>Match</span></a>
+      <nav class="main-nav">
+        <a href="index.html" data-page="catalog">Каталог</a>
+        <a href="chat.html" data-page="chat">Чаты</a>
+        <a href="orders.html" data-page="orders">Мои заказы</a>
+        <a href="profile.html" data-page="profile">Профиль</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-small" href="register.html">Регистрация</a>
+      </div>
+    </div>
+  </header>
+  <main class="form-page">
+    <form id="login-form" class="form-card">
+      <h1>Вход</h1>
+      <p class="form-intro">Введите данные учётной записи MentorMatch.</p>
+      <label class="field">
+        <span>Электронная почта</span>
+        <input id="login-email" required type="email" placeholder="example@mail.ru">
+      </label>
+      <label class="field">
+        <span>Пароль</span>
+        <input id="login-password" required type="password" placeholder="Ваш пароль">
+      </label>
+      <p id="login-error" class="form-error"></p>
+      <button class="btn btn-primary" type="submit">Войти</button>
+      <div class="demo-login">
+        <p class="demo-login-title">Быстрый вход для демонстрации:</p>
+        <div class="demo-login-buttons">
+          <button class="btn btn-outline btn-small" type="button" data-demo-login="student">Ученик</button>
+          <button class="btn btn-outline btn-small" type="button" data-demo-login="mentor">Ментор</button>
+          <button class="btn btn-outline btn-small" type="button" data-demo-login="admin">Админ</button>
+        </div>
+      </div>
+      <p class="form-note">Нет аккаунта? <a href="register.html">Зарегистрироваться</a></p>
+    </form>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

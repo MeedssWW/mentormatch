@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MentorMatch — поиск ментора</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="catalog">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">Mentor<span>Match</span></a>
+      <nav class="main-nav">
+        <a href="index.html" data-page="catalog">Каталог</a>
+        <a href="chat.html" data-page="chat">Чаты</a>
+        <a href="orders.html" data-page="orders">Мои заказы</a>
+        <a href="profile.html" data-page="profile">Профиль</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-outline btn-small" href="login.html">Войти</a>
+        <a class="btn btn-small" href="register.html">Регистрация</a>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-box">
+          <p class="eyebrow">Платформа индивидуального обучения</p>
+          <h1>Найдите ментора для новых знаний и уверенности</h1>
+          <p class="hero-text">Выбирайте специалиста по опыту, навыкам, портфолио и отзывам. Условия обучения можно обсудить в чате.</p>
+          <div class="search-bar">
+            <input id="mentor-search" type="search" placeholder="Поиск по имени, навыку или направлению">
+            <button id="search-button" class="btn btn-primary" type="button">Найти ментора</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="page-section">
+      <div class="container">
+        <div class="section-top">
+          <div>
+            <h2>Менторы</h2>
+            <p>Специалисты из разных областей для индивидуального обучения.</p>
+          </div>
+          <div id="catalog-count" class="catalog-count"></div>
+        </div>
+        <div id="catalog-auto-notice" class="page-notice"></div>
+        <div class="filter-row">
+          <button class="filter active" data-filter="all">Все направления</button>
+          <button class="filter" data-filter="development">Разработка</button>
+          <button class="filter" data-filter="design">Дизайн</button>
+          <button class="filter" data-filter="language">Языки</button>
+        </div>
+        <div class="mentor-grid">
+          <article class="mentor-card" data-mentor="anna" data-category="development">
+            <div class="avatar">АК</div>
+            <h3 class="card-name">Анна Крылова</h3>
+            <div class="card-role">Frontend-разработчик</div>
+            <div class="tags"><span class="tag">HTML/CSS</span><span class="tag">JavaScript</span><span class="tag">React</span></div>
+            <p class="card-description">Помогу собрать первое портфолио и разобраться с основами веб-разработки.</p>
+            <div class="card-footer"><span class="rating">★ 4.9 · 18 отзывов</span><a class="btn btn-small" href="mentor.html?mentor=anna">Посмотреть профиль</a></div>
+          </article>
+          <article class="mentor-card" data-mentor="mikhail" data-category="design">
+            <div class="avatar">МЛ</div>
+            <h3 class="card-name">Михаил Лебедев</h3>
+            <div class="card-role">UX/UI дизайнер</div>
+            <div class="tags"><span class="tag">Figma</span><span class="tag">UX</span><span class="tag">Прототипы</span></div>
+            <p class="card-description">Научу превращать идеи в понятные интерфейсы и собирать дизайн-кейсы.</p>
+            <div class="card-footer"><span class="rating">★ 5.0 · 24 отзыва</span><a class="btn btn-small" href="mentor.html?mentor=mikhail">Посмотреть профиль</a></div>
+          </article>
+          <article class="mentor-card" data-mentor="elena" data-category="language">
+            <div class="avatar">ЕС</div>
+            <h3 class="card-name">Елена Соколова</h3>
+            <div class="card-role">Преподаватель английского</div>
+            <div class="tags"><span class="tag">English</span><span class="tag">Speaking</span><span class="tag">B2–C1</span></div>
+            <p class="card-description">Практика разговорного английского для учёбы, путешествий и работы.</p>
+            <div class="card-footer"><span class="rating">★ 4.8 · 31 отзыв</span><a class="btn btn-small" href="mentor.html?mentor=elena">Посмотреть профиль</a></div>
+          </article>
+          <article class="mentor-card" data-mentor="danil" data-category="development">
+            <div class="avatar">ДИ</div>
+            <h3 class="card-name">Данил Исаев</h3>
+            <div class="card-role">Python-разработчик</div>
+            <div class="tags"><span class="tag">Python</span><span class="tag">Алгоритмы</span><span class="tag">Git</span></div>
+            <p class="card-description">Подскажу, как писать чистый код и подготовить первые учебные проекты.</p>
+            <div class="card-footer"><span class="rating">★ 4.9 · 12 отзывов</span><a class="btn btn-small" href="mentor.html?mentor=danil">Посмотреть профиль</a></div>
+          </article>
+          <article class="mentor-card" data-mentor="olga" data-category="design">
+            <div class="avatar">ОГ</div>
+            <h3 class="card-name">Ольга Громова</h3>
+            <div class="card-role">Графический дизайнер</div>
+            <div class="tags"><span class="tag">Брендинг</span><span class="tag">Illustrator</span><span class="tag">Композиция</span></div>
+            <p class="card-description">Помогу освоить базу графического дизайна и подготовить первые работы.</p>
+            <div class="card-footer"><span class="rating">★ 4.7 · 9 отзывов</span><a class="btn btn-small" href="mentor.html?mentor=olga">Посмотреть профиль</a></div>
+          </article>
+          <article class="mentor-card" data-mentor="roman" data-category="language">
+            <div class="avatar">РТ</div>
+            <h3 class="card-name">Роман Титов</h3>
+            <div class="card-role">Преподаватель немецкого</div>
+            <div class="tags"><span class="tag">Deutsch</span><span class="tag">A1–B1</span><span class="tag">Грамматика</span></div>
+            <p class="card-description">Объясняю грамматику простыми словами и помогаю говорить без страха.</p>
+            <div class="card-footer"><span class="rating">★ 4.9 · 16 отзывов</span><a class="btn btn-small" href="mentor.html?mentor=roman">Посмотреть профиль</a></div>
+          </article>
+        </div>
+        <div class="empty-message">По этому запросу менторов пока не найдено. Попробуйте другое слово или сбросьте фильтры.</div>
+      </div>
+    </section>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

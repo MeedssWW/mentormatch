@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Регистрация — MentorMatch</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="register">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">Mentor<span>Match</span></a>
+      <nav class="main-nav">
+        <a href="index.html" data-page="catalog">Каталог</a>
+        <a href="chat.html" data-page="chat">Чаты</a>
+        <a href="orders.html" data-page="orders">Мои заказы</a>
+        <a href="profile.html" data-page="profile">Профиль</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-outline btn-small" href="login.html">Войти</a>
+      </div>
+    </div>
+  </header>
+  <main class="form-page">
+    <form id="register-form" class="form-card">
+      <h1>Создать аккаунт</h1>
+      <p class="form-intro">Заполните данные и выберите тип профиля.</p>
+      <label class="field">
+        <span>Имя</span>
+        <input id="register-first-name" required placeholder="Ваше имя">
+      </label>
+      <label class="field">
+        <span>Фамилия</span>
+        <input id="register-last-name" required placeholder="Ваша фамилия">
+      </label>
+      <label class="field">
+        <span>Электронная почта</span>
+        <input id="register-email" required type="email" placeholder="example@mail.ru">
+      </label>
+      <label class="field">
+        <span>Пароль</span>
+        <input id="register-password" required type="password" minlength="6" placeholder="Не менее 6 символов">
+      </label>
+      <fieldset class="role-choice">
+        <legend>Тип профиля</legend>
+        <label><input type="radio" name="role" value="student" checked> Ученик</label>
+        <label><input type="radio" name="role" value="mentor"> Ментор</label>
+      </fieldset>
+      <p id="register-error" class="form-error"></p>
+      <button class="btn btn-primary" type="submit">Зарегистрироваться</button>
+      <p class="form-note">Уже есть аккаунт? <a href="login.html">Войти</a></p>
+    </form>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
