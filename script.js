@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', async function () {
   var CATEGORY_LABELS = {
     development: 'Разработка',
     design: 'Дизайн',
@@ -11,7 +11,55 @@ document.addEventListener('DOMContentLoaded', function () {
     'English', 'Speaking', 'Deutsch', 'Грамматика'
   ];
 
-  // Compact SHA-256 so passwords are always stored hashed (NFR-03), even on file://
+  var USE_API = false;
+  var apiState = null;
+
+  function getCookie(name) {
+    var match = document.cookie.match(new RegExp('(^|; )' + name + '=([^;]*)'));
+    return match ? decodeURIComponent(match[2]) : '';
+  }
+
+  async function detectBackend() {
+    if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+    if (window.location.hostname.indexOf('github.io') !== -1) return;
+    try {
+      var res = await fetch('/api/bootstrap/', { credentials: 'same-origin' });
+      if (!res.ok) return;
+      var data = await res.json();
+      if (data && data.backend === 'django') {
+        USE_API = true;
+        apiState = data;
+      }
+    } catch (e) {
+      USE_API = false;
+    }
+  }
+
+  async function apiPost(url, payload) {
+    var res = await fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCookie('csrftoken')
+      },
+      body: JSON.stringify(payload || {})
+    });
+    var data = {};
+    try {
+      data = await res.json();
+    } catch (e) {
+      data = {};
+    }
+    if (!res.ok) {
+      throw new Error(data.error || 'Ошибка сервера.');
+    }
+    if (data && data.backend === 'django') {
+      apiState = data;
+    }
+    return data;
+  }
+
   function sha256(str) {
     function rightRotate(value, amount) {
       return (value >>> amount) | (value << (32 - amount));
@@ -124,241 +172,100 @@ document.addEventListener('DOMContentLoaded', function () {
 
   var SEED_MENTORS = {
     anna: {
-      id: 'anna',
-      firstName: 'Анна',
-      lastName: 'Крылова',
-      name: 'Анна Крылова',
-      initials: 'АК',
-      role: 'Frontend-разработчик',
-      category: 'development',
+      id: 'anna', firstName: 'Анна', lastName: 'Крылова', name: 'Анна Крылова', initials: 'АК',
+      role: 'Frontend-разработчик', category: 'development',
       cardDescription: 'Помогу собрать первое портфолио и разобраться с основами веб-разработки.',
       description: 'Помогаю начинающим уверенно разобраться в веб-разработке и собрать первое портфолио.',
       skills: ['HTML', 'CSS', 'JavaScript', 'React', 'Git'],
       education: 'МГТУ им. Н. Э. Баумана, информационные системы и технологии, 2018.',
-      experience: [
-        'Frontend-разработчик в продуктовой IT-команде — 4 года.',
-        'Наставник на учебной программе по веб-разработке — 2 года.'
-      ],
-      portfolio: 'https://github.com/anna-web',
-      github: 'https://github.com/anna-web',
-      extraLink: '',
+      experience: ['Frontend-разработчик в продуктовой IT-команде — 4 года.', 'Наставник на учебной программе по веб-разработке — 2 года.'],
+      portfolio: 'https://github.com/anna-web', github: 'https://github.com/anna-web', extraLink: '',
       certificates: ['Meta Front-End Developer Certificate'],
       offers: [
         { id: 'pkg-anna-1', title: 'Индивидуальное занятие по HTML, CSS и JavaScript', duration: '60 мин', price: 15000 },
         { id: 'pkg-anna-2', title: 'Код-ревью учебного проекта и план развития', duration: '90 мин', price: 22000 }
       ],
-      price: '15 000',
-      baseRating: 4.9,
-      baseReviewsCount: 16,
-      published: true
+      price: '15 000', baseRating: 4.9, baseReviewsCount: 16, published: true
     },
     mikhail: {
-      id: 'mikhail',
-      firstName: 'Михаил',
-      lastName: 'Лебедев',
-      name: 'Михаил Лебедев',
-      initials: 'МЛ',
-      role: 'UX/UI дизайнер',
-      category: 'design',
+      id: 'mikhail', firstName: 'Михаил', lastName: 'Лебедев', name: 'Михаил Лебедев', initials: 'МЛ',
+      role: 'UX/UI дизайнер', category: 'design',
       cardDescription: 'Научу превращать идеи в понятные интерфейсы и собирать дизайн-кейсы.',
       description: 'Помогаю разбираться в интерфейсах, Figma и создавать понятные учебные кейсы.',
       skills: ['Figma', 'UX', 'UI', 'Прототипы'],
       education: 'Казахская академия искусств, дизайн среды, 2017.',
-      experience: [
-        'UX/UI дизайнер в digital-студии — 5 лет.',
-        'Провёл более 40 разборов учебных портфолио.'
-      ],
-      portfolio: 'https://behance.net/mikhaildesign',
-      github: '',
-      extraLink: '',
+      experience: ['UX/UI дизайнер в digital-студии — 5 лет.', 'Провёл более 40 разборов учебных портфолио.'],
+      portfolio: 'https://behance.net/mikhaildesign', github: '', extraLink: '',
       certificates: ['Google UX Design Professional Certificate'],
-      offers: [
-        { id: 'pkg-mikhail-1', title: 'Разбор портфолио и улучшение учебного кейса в Figma', duration: '60 мин', price: 20000 }
-      ],
-      price: '20 000',
-      baseRating: 5.0,
-      baseReviewsCount: 23,
-      published: true
+      offers: [{ id: 'pkg-mikhail-1', title: 'Разбор портфолио и улучшение учебного кейса в Figma', duration: '60 мин', price: 20000 }],
+      price: '20 000', baseRating: 5.0, baseReviewsCount: 23, published: true
     },
     elena: {
-      id: 'elena',
-      firstName: 'Елена',
-      lastName: 'Соколова',
-      name: 'Елена Соколова',
-      initials: 'ЕС',
-      role: 'Преподаватель английского',
-      category: 'language',
+      id: 'elena', firstName: 'Елена', lastName: 'Соколова', name: 'Елена Соколова', initials: 'ЕС',
+      role: 'Преподаватель английского', category: 'language',
       cardDescription: 'Практика разговорного английского для учёбы, путешествий и работы.',
       description: 'Провожу занятия по разговорному английскому в спокойном темпе и с практикой.',
       skills: ['English', 'Speaking', 'B2–C1', 'Грамматика'],
       education: 'КазУМОиМЯ, преподаватель английского языка, 2016.',
-      experience: [
-        'Преподаватель английского языка — 8 лет.',
-        'Подготовка к собеседованиям и международным экзаменам.'
-      ],
-      portfolio: 'https://linkedin.com/in/elena-english',
-      github: '',
-      extraLink: '',
+      experience: ['Преподаватель английского языка — 8 лет.', 'Подготовка к собеседованиям и международным экзаменам.'],
+      portfolio: 'https://linkedin.com/in/elena-english', github: '', extraLink: '',
       certificates: ['CELTA Cambridge English', 'IELTS 8.5'],
-      offers: [
-        { id: 'pkg-elena-1', title: 'Разговорный английский для учёбы, путешествий и работы', duration: '60 мин', price: 12000 }
-      ],
-      price: '12 000',
-      baseRating: 4.8,
-      baseReviewsCount: 31,
-      published: true
+      offers: [{ id: 'pkg-elena-1', title: 'Разговорный английский для учёбы, путешествий и работы', duration: '60 мин', price: 12000 }],
+      price: '12 000', baseRating: 4.8, baseReviewsCount: 31, published: true
     },
     danil: {
-      id: 'danil',
-      firstName: 'Данил',
-      lastName: 'Исаев',
-      name: 'Данил Исаев',
-      initials: 'ДИ',
-      role: 'Python-разработчик',
-      category: 'development',
+      id: 'danil', firstName: 'Данил', lastName: 'Исаев', name: 'Данил Исаев', initials: 'ДИ',
+      role: 'Python-разработчик', category: 'development',
       cardDescription: 'Подскажу, как писать чистый код и подготовить первые учебные проекты.',
       description: 'Помогу разобраться в Python, алгоритмах и подготовить первые учебные проекты.',
       skills: ['Python', 'Алгоритмы', 'Git', 'Django'],
       education: 'КБТУ, информационные системы, 2019.',
-      experience: [
-        'Python-разработчик в IT-компании — 4 года.',
-        'Ментор начинающих разработчиков.'
-      ],
-      portfolio: 'https://github.com/danil-python',
-      github: 'https://github.com/danil-python',
-      extraLink: '',
+      experience: ['Python-разработчик в IT-компании — 4 года.', 'Ментор начинающих разработчиков.'],
+      portfolio: 'https://github.com/danil-python', github: 'https://github.com/danil-python', extraLink: '',
       certificates: [],
-      offers: [
-        { id: 'pkg-danil-1', title: 'Практическое занятие по Python и основам алгоритмов', duration: '60 мин', price: 18000 }
-      ],
-      price: '18 000',
-      baseRating: 4.9,
-      baseReviewsCount: 12,
-      published: true
+      offers: [{ id: 'pkg-danil-1', title: 'Практическое занятие по Python и основам алгоритмов', duration: '60 мин', price: 18000 }],
+      price: '18 000', baseRating: 4.9, baseReviewsCount: 12, published: true
     },
     olga: {
-      id: 'olga',
-      firstName: 'Ольга',
-      lastName: 'Громова',
-      name: 'Ольга Громова',
-      initials: 'ОГ',
-      role: 'Графический дизайнер',
-      category: 'design',
+      id: 'olga', firstName: 'Ольга', lastName: 'Громова', name: 'Ольга Громова', initials: 'ОГ',
+      role: 'Графический дизайнер', category: 'design',
       cardDescription: 'Помогу освоить базу графического дизайна и подготовить первые работы.',
       description: 'Помогаю освоить основы графического дизайна и подготовить первые работы в портфолио.',
       skills: ['Брендинг', 'Illustrator', 'Композиция'],
       education: 'КазНАИ им. Жургенова, графический дизайн, 2018.',
-      experience: [
-        'Графический дизайнер — 6 лет.',
-        'Создание визуальных систем для малого бизнеса.'
-      ],
-      portfolio: 'https://behance.net/olga-graphics',
-      github: '',
-      extraLink: '',
+      experience: ['Графический дизайнер — 6 лет.', 'Создание визуальных систем для малого бизнеса.'],
+      portfolio: 'https://behance.net/olga-graphics', github: '', extraLink: '',
       certificates: [],
-      offers: [
-        { id: 'pkg-olga-1', title: 'Основы графического дизайна и работа в Illustrator', duration: '60 мин', price: 14000 }
-      ],
-      price: '14 000',
-      baseRating: 4.7,
-      baseReviewsCount: 9,
-      published: true
+      offers: [{ id: 'pkg-olga-1', title: 'Основы графического дизайна и работа в Illustrator', duration: '60 мин', price: 14000 }],
+      price: '14 000', baseRating: 4.7, baseReviewsCount: 9, published: true
     },
     roman: {
-      id: 'roman',
-      firstName: 'Роман',
-      lastName: 'Титов',
-      name: 'Роман Титов',
-      initials: 'РТ',
-      role: 'Преподаватель немецкого',
-      category: 'language',
+      id: 'roman', firstName: 'Роман', lastName: 'Титов', name: 'Роман Титов', initials: 'РТ',
+      role: 'Преподаватель немецкого', category: 'language',
       cardDescription: 'Объясняю грамматику простыми словами и помогаю говорить без страха.',
       description: 'Объясняю немецкую грамматику простыми словами и помогаю говорить без страха.',
       skills: ['Deutsch', 'A1–B1', 'Грамматика'],
       education: 'КазУМОиМЯ, немецкий язык, 2015.',
-      experience: [
-        'Преподаватель немецкого языка — 9 лет.',
-        'Автор разговорного клуба для начинающих.'
-      ],
-      portfolio: 'https://roman-deutsch.example',
-      github: '',
-      extraLink: '',
+      experience: ['Преподаватель немецкого языка — 9 лет.', 'Автор разговорного клуба для начинающих.'],
+      portfolio: 'https://roman-deutsch.example', github: '', extraLink: '',
       certificates: ['Goethe-Zertifikat C2'],
-      offers: [
-        { id: 'pkg-roman-1', title: 'Индивидуальное занятие по немецкому языку для уровней A1–B1', duration: '60 мин', price: 11000 }
-      ],
-      price: '11 000',
-      baseRating: 4.9,
-      baseReviewsCount: 16,
-      published: true
+      offers: [{ id: 'pkg-roman-1', title: 'Индивидуальное занятие по немецкому языку для уровней A1–B1', duration: '60 мин', price: 11000 }],
+      price: '11 000', baseRating: 4.9, baseReviewsCount: 16, published: true
     }
   };
 
   function buildSeedUsers() {
     return [
-      {
-        id: 'u-student',
-        firstName: 'Максим',
-        lastName: 'Сергеев',
-        email: 'maxim@example.ru',
-        passwordHash: sha256('123456'),
-        role: 'student',
-        preferredCategory: 'all',
-        interests: 'Веб-разработка, английский',
-        about: 'Хочу получить практические знания и собрать сильное портфолио.',
-        registered: '12 сентября 2026',
-        blocked: false
-      },
-      {
-        id: 'u-mentor-anna',
-        firstName: 'Анна',
-        lastName: 'Крылова',
-        email: 'anna@example.ru',
-        passwordHash: sha256('123456'),
-        role: 'mentor',
-        mentorId: 'anna',
-        preferredCategory: 'all',
-        interests: 'Преподавание frontend',
-        about: 'Помогаю начинающим разработчикам.',
-        registered: '01 сентября 2026',
-        blocked: false
-      },
-      {
-        id: 'u-admin',
-        firstName: 'Алия',
-        lastName: 'Нурланова',
-        email: 'admin@mentormatch.ru',
-        passwordHash: sha256('admin123'),
-        role: 'admin',
-        preferredCategory: 'all',
-        interests: 'Модерация платформы',
-        about: 'Администратор платформы MentorMatch.',
-        registered: '01 сентября 2026',
-        blocked: false
-      }
+      { id: 'u-student', firstName: 'Максим', lastName: 'Сергеев', email: 'maxim@example.ru', passwordHash: sha256('123456'), role: 'student', preferredCategory: 'all', interests: 'Веб-разработка, английский', about: 'Хочу получить практические знания и собрать сильное портфолио.', registered: '12 сентября 2026', blocked: false },
+      { id: 'u-mentor-anna', firstName: 'Анна', lastName: 'Крылова', email: 'anna@example.ru', passwordHash: sha256('123456'), role: 'mentor', mentorId: 'anna', preferredCategory: 'all', interests: 'Преподавание frontend', about: 'Помогаю начинающим разработчикам.', registered: '01 сентября 2026', blocked: false },
+      { id: 'u-admin', firstName: 'Алия', lastName: 'Нурланова', email: 'admin@mentormatch.ru', passwordHash: sha256('admin123'), role: 'admin', preferredCategory: 'all', interests: 'Модерация платформы', about: 'Администратор платформы MentorMatch.', registered: '01 сентября 2026', blocked: false }
     ];
   }
 
   function buildSeedChats() {
     return {
-      anna: {
-        id: 'anna',
-        mentorId: 'anna',
-        studentName: 'Максим Сергеев',
-        messages: [
-          { sender: 'mentor', text: 'Здравствуйте! Чем я могу помочь?', time: '10:15' },
-          { sender: 'student', text: 'Хочу начать обучение и узнать условия занятия.', time: '10:18' }
-        ]
-      },
-      mikhail: {
-        id: 'mikhail',
-        mentorId: 'mikhail',
-        studentName: 'Дарья Павлова',
-        messages: [
-          { sender: 'student', text: 'Здравствуйте! Можно получить разбор портфолио?', time: 'Вчера' },
-          { sender: 'mentor', text: 'Да, присылайте ссылку на работы.', time: 'Вчера' }
-        ]
-      }
+      anna: { id: 'anna', mentorId: 'anna', studentName: 'Максим Сергеев', messages: [{ sender: 'mentor', text: 'Здравствуйте! Чем я могу помочь?', time: '10:15' }, { sender: 'student', text: 'Хочу начать обучение и узнать условия занятия.', time: '10:18' }] },
+      mikhail: { id: 'mikhail', mentorId: 'mikhail', studentName: 'Дарья Павлова', messages: [{ sender: 'student', text: 'Здравствуйте! Можно получить разбор портфолио?', time: 'Вчера' }, { sender: 'mentor', text: 'Да, присылайте ссылку на работы.', time: 'Вчера' }] }
     };
   }
 
@@ -378,7 +285,21 @@ document.addEventListener('DOMContentLoaded', function () {
     ];
   }
 
-  function ensureInitialized() {
+  function normalizeChats(rawChats) {
+    if (!rawChats || typeof rawChats !== 'object') return buildSeedChats();
+    var normalized = {};
+    Object.keys(rawChats).forEach(function (key) {
+      var val = rawChats[key];
+      if (Array.isArray(val)) {
+        normalized[key] = { id: key, mentorId: key, studentName: key === 'mikhail' ? 'Дарья Павлова' : 'Максим Сергеев', messages: val };
+      } else if (val && typeof val === 'object') {
+        normalized[key] = { id: val.id || key, mentorId: val.mentorId || key, studentName: val.studentName || 'Максим Сергеев', messages: Array.isArray(val.messages) ? val.messages : [] };
+      }
+    });
+    return Object.keys(normalized).length ? normalized : buildSeedChats();
+  }
+
+  function ensureLocalInitialized() {
     if (localStorage.getItem('mmInitV2') === 'true') return;
     if (!localStorage.getItem('mmUsers')) save('mmUsers', buildSeedUsers());
     if (!localStorage.getItem('mmMentors')) save('mmMentors', SEED_MENTORS);
@@ -395,117 +316,76 @@ document.addEventListener('DOMContentLoaded', function () {
     localStorage.setItem('mmInitV2', 'true');
   }
 
-  function normalizeChats(rawChats) {
-    if (!rawChats || typeof rawChats !== 'object') return buildSeedChats();
-    var normalized = {};
-    Object.keys(rawChats).forEach(function (key) {
-      var val = rawChats[key];
-      if (Array.isArray(val)) {
-        normalized[key] = {
-          id: key,
-          mentorId: key,
-          studentName: key === 'mikhail' ? 'Дарья Павлова' : 'Максим Сергеев',
-          messages: val
-        };
-      } else if (val && typeof val === 'object') {
-        normalized[key] = {
-          id: val.id || key,
-          mentorId: val.mentorId || key,
-          studentName: val.studentName || 'Максим Сергеев',
-          messages: Array.isArray(val.messages) ? val.messages : []
-        };
-      }
-    });
-    if (!Object.keys(normalized).length) return buildSeedChats();
-    return normalized;
-  }
-
-  function resetDemoData() {
-    var keys = [
+  function resetLocalDemoData() {
+    [
       'mmUsers', 'mmMentors', 'mmCurrentUserId', 'mmLoggedIn', 'mentorMatchRole',
       'mmOrders', 'mmReviews', 'mmOffers', 'mmPaymentNotices', 'mmComplaints',
       'mmBlockedMentors', 'mmChats', 'mmMentorInfo', 'mmUser',
       'mentorMatchSelectedMentor', 'mmNotifications', 'mmInitV2'
-    ];
-    keys.forEach(function (k) { localStorage.removeItem(k); });
-    ensureInitialized();
+    ].forEach(function (k) { localStorage.removeItem(k); });
+    ensureLocalInitialized();
   }
 
-  ensureInitialized();
+  await detectBackend();
+  if (!USE_API) ensureLocalInitialized();
 
+  // Unified getters (API mode vs localStorage fallback)
   function getUsers() {
-    return read('mmUsers', buildSeedUsers());
-  }
-
-  function saveUsers(users) {
-    save('mmUsers', users);
+    return USE_API ? (apiState.users || []) : read('mmUsers', buildSeedUsers());
   }
 
   function isLoggedIn() {
-    return localStorage.getItem('mmLoggedIn') !== 'false';
+    return USE_API ? Boolean(apiState.loggedIn) : localStorage.getItem('mmLoggedIn') !== 'false';
   }
 
   function getUser() {
+    if (USE_API) {
+      return apiState.currentUser || { id: '0', firstName: 'Гость', lastName: '', email: '', role: 'student', preferredCategory: 'all', interests: '', about: '', registered: '' };
+    }
     var users = getUsers();
     var currentId = localStorage.getItem('mmCurrentUserId');
-    var found = users.find(function (u) { return u.id === currentId; });
-    if (found) return found;
-    return users[0];
-  }
-
-  function updateUser(updated) {
-    var users = getUsers();
-    var idx = users.findIndex(function (u) { return u.id === updated.id; });
-    if (idx !== -1) users[idx] = updated;
-    else users.push(updated);
-    saveUsers(users);
-  }
-
-  function getFullName(user) {
-    return (user.firstName + ' ' + user.lastName).trim();
+    return users.find(function (u) { return u.id === currentId; }) || users[0];
   }
 
   function getRole() {
+    if (USE_API) return apiState.activeRole || 'student';
     return localStorage.getItem('mentorMatchRole') || getUser().role || 'student';
   }
 
-  function setRole(role) {
-    localStorage.setItem('mentorMatchRole', role);
-  }
-
   function getMentors() {
-    return read('mmMentors', SEED_MENTORS);
+    return USE_API ? (apiState.mentors || {}) : read('mmMentors', SEED_MENTORS);
   }
 
-  function saveMentors(mentorsMap) {
-    save('mmMentors', mentorsMap);
+  function getBlocked() {
+    return USE_API ? (apiState.blockedMentors || []) : read('mmBlockedMentors', []);
   }
 
-  function getMentorStats(mentorId, mentor) {
-    var allReviews = getReviews().filter(function (r) { return r.mentor === mentorId && !r.hidden; });
-    var seedReviews = getReviews().filter(function (r) {
-      return r.mentor === mentorId && (r.id === 'review-1' || r.id === 'review-2' || r.id === 'review-3');
-    });
-    var extraReviews = allReviews.filter(function (r) {
-      return r.id !== 'review-1' && r.id !== 'review-2' && r.id !== 'review-3';
-    });
-    var baseCount = typeof mentor.baseReviewsCount === 'number' ? mentor.baseReviewsCount : 0;
-    var baseRating = typeof mentor.baseRating === 'number' ? mentor.baseRating : 5.0;
-    var visibleSeedCount = seedReviews.filter(function (r) { return !r.hidden; }).length;
-    var totalCount = baseCount + visibleSeedCount + extraReviews.length;
-    var avg = baseRating;
-    if (totalCount > 0 && extraReviews.length > 0) {
-      var prevSum = (baseCount + visibleSeedCount) * baseRating;
-      var extraSum = extraReviews.reduce(function (acc, r) { return acc + Number(r.rating || 5); }, 0);
-      avg = (prevSum + extraSum) / totalCount;
-    } else if (totalCount === 0) {
-      avg = 5.0;
-    }
-    return {
-      rating: avg.toFixed(1),
-      count: totalCount,
-      visibleReviews: allReviews
-    };
+  function getChats() {
+    return USE_API ? (apiState.chats || {}) : normalizeChats(read('mmChats', null));
+  }
+
+  function getOffers() {
+    return USE_API ? (apiState.offers || []) : read('mmOffers', []);
+  }
+
+  function getPaymentNotices() {
+    return USE_API ? (apiState.paymentNotices || []) : read('mmPaymentNotices', []);
+  }
+
+  function getOrders() {
+    return USE_API ? (apiState.orders || []) : read('mmOrders', buildSeedOrders());
+  }
+
+  function getReviews() {
+    return USE_API ? (apiState.reviews || []) : read('mmReviews', buildSeedReviews());
+  }
+
+  function getComplaints() {
+    return USE_API ? (apiState.complaints || []) : read('mmComplaints', []);
+  }
+
+  function getFullName(user) {
+    return ((user.firstName || '') + ' ' + (user.lastName || '')).trim();
   }
 
   function getUserMentorId(user) {
@@ -542,36 +422,31 @@ document.addEventListener('DOMContentLoaded', function () {
     };
   }
 
-  function getChats() {
-    return normalizeChats(read('mmChats', null));
-  }
-
-  function saveChats(chats) {
-    save('mmChats', chats);
-  }
-
-  function getOffers() {
-    return read('mmOffers', []);
-  }
-
-  function getPaymentNotices() {
-    return read('mmPaymentNotices', []);
-  }
-
-  function getOrders() {
-    return read('mmOrders', buildSeedOrders());
-  }
-
-  function getReviews() {
-    return read('mmReviews', buildSeedReviews());
-  }
-
-  function getBlocked() {
-    return read('mmBlockedMentors', []);
-  }
-
-  function getComplaints() {
-    return read('mmComplaints', []);
+  function getMentorStats(mentorId, mentor) {
+    if (USE_API && typeof mentor.reviewsCount === 'number' && mentor.rating) {
+      var visible = getReviews().filter(function (r) { return r.mentor === mentorId && !r.hidden; });
+      return { rating: String(mentor.rating), count: mentor.reviewsCount, visibleReviews: visible };
+    }
+    var allReviews = getReviews().filter(function (r) { return r.mentor === mentorId && !r.hidden; });
+    var seedReviews = getReviews().filter(function (r) {
+      return r.mentor === mentorId && (r.id === 'review-1' || r.id === 'review-2' || r.id === 'review-3');
+    });
+    var extraReviews = allReviews.filter(function (r) {
+      return r.id !== 'review-1' && r.id !== 'review-2' && r.id !== 'review-3';
+    });
+    var baseCount = typeof mentor.baseReviewsCount === 'number' ? mentor.baseReviewsCount : 0;
+    var baseRating = typeof mentor.baseRating === 'number' ? mentor.baseRating : 5.0;
+    var visibleSeedCount = seedReviews.filter(function (r) { return !r.hidden; }).length;
+    var totalCount = baseCount + visibleSeedCount + extraReviews.length;
+    var avg = baseRating;
+    if (totalCount > 0 && extraReviews.length > 0) {
+      var prevSum = (baseCount + visibleSeedCount) * baseRating;
+      var extraSum = extraReviews.reduce(function (acc, r) { return acc + Number(r.rating || 5); }, 0);
+      avg = (prevSum + extraSum) / totalCount;
+    } else if (totalCount === 0) {
+      avg = 5.0;
+    }
+    return { rating: avg.toFixed(1), count: totalCount, visibleReviews: allReviews };
   }
 
   function addNotice(text, targetSelector) {
@@ -586,15 +461,18 @@ document.addEventListener('DOMContentLoaded', function () {
   function setActiveNavigation() {
     var page = document.body.dataset.page;
     var nav = document.querySelector('.main-nav');
-    if (nav && getRole() === 'admin' && !nav.querySelector('[data-page="admin"]')) {
+    var existingAdmin = nav ? nav.querySelector('[data-page="admin"]') : null;
+    if (nav && getRole() === 'admin' && !existingAdmin) {
       var adminLink = document.createElement('a');
       adminLink.href = 'admin.html';
       adminLink.dataset.page = 'admin';
       adminLink.textContent = 'Админ-панель';
       nav.appendChild(adminLink);
+    } else if (existingAdmin && getRole() !== 'admin') {
+      existingAdmin.remove();
     }
     document.querySelectorAll('.main-nav a').forEach(function (link) {
-      if (link.dataset.page === page) link.classList.add('active');
+      link.classList.toggle('active', link.dataset.page === page);
     });
   }
 
@@ -602,13 +480,21 @@ document.addEventListener('DOMContentLoaded', function () {
     var actions = document.querySelector('.header-actions');
     if (!actions) return;
     var page = document.body.dataset.page;
-    if (page === 'login' || page === 'register') return;
+    var dbTag = USE_API ? '<span class="db-badge" title="Подключён Django + SQLite/PostgreSQL">БД подключена</span>' : '';
+
+    if (page === 'login' || page === 'register') {
+      if (dbTag && !actions.querySelector('.db-badge')) {
+        actions.insertAdjacentHTML('afterbegin', dbTag);
+      }
+      return;
+    }
 
     if (isLoggedIn()) {
       var user = getUser();
       var role = getRole();
       var roleLabel = role === 'mentor' ? 'Ментор' : role === 'admin' ? 'Админ' : 'Ученик';
       actions.innerHTML =
+        dbTag +
         '<a class="user-pill" href="' + (role === 'admin' ? 'admin.html' : 'profile.html') + '" title="Открыть кабинет">' +
         '<span class="user-pill-name">' + escapeHtml(user.firstName) + '</span>' +
         '<span class="role-badge role-' + escapeHtml(role) + '">' + roleLabel + '</span>' +
@@ -616,14 +502,19 @@ document.addEventListener('DOMContentLoaded', function () {
         '<a class="btn btn-outline btn-small" data-logout href="login.html">Выйти</a>';
     } else {
       actions.innerHTML =
+        dbTag +
         '<a class="btn btn-outline btn-small" href="login.html">Войти</a>' +
         '<a class="btn btn-small btn-primary" href="register.html">Регистрация</a>';
     }
 
     document.querySelectorAll('[data-logout]').forEach(function (button) {
-      button.addEventListener('click', function (event) {
+      button.addEventListener('click', async function (event) {
         event.preventDefault();
-        localStorage.setItem('mmLoggedIn', 'false');
+        if (USE_API) {
+          await apiPost('/api/auth/logout/', {});
+        } else {
+          localStorage.setItem('mmLoggedIn', 'false');
+        }
         window.location.href = 'login.html';
       });
     });
@@ -645,7 +536,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var blocked = getBlocked();
     var list = Object.keys(mentorsMap)
       .map(function (id) { return mentorsMap[id]; })
-      .filter(function (m) { return m && m.published !== false && blocked.indexOf(m.id) === -1; });
+      .filter(function (m) { return m && m.published !== false && !m.blocked && blocked.indexOf(m.id) === -1; });
 
     grid.innerHTML = list.map(function (mentor) {
       var stats = getMentorStats(mentor.id, mentor);
@@ -696,7 +587,6 @@ document.addEventListener('DOMContentLoaded', function () {
     var autoNotice = document.querySelector('#catalog-auto-notice');
     var currentFilter = 'all';
 
-    // Scenario 1 (Week 7): auto-apply filter if student explicitly chose preferredCategory in profile
     var user = getUser();
     if (isLoggedIn() && getRole() === 'student' && user.preferredCategory && user.preferredCategory !== 'all' && CATEGORY_LABELS[user.preferredCategory]) {
       currentFilter = user.preferredCategory;
@@ -760,7 +650,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function setupAuth() {
     var registerForm = document.querySelector('#register-form');
     if (registerForm) {
-      registerForm.addEventListener('submit', function (event) {
+      registerForm.addEventListener('submit', async function (event) {
         event.preventDefault();
         var firstName = document.querySelector('#register-first-name').value.trim();
         var lastName = document.querySelector('#register-last-name').value.trim();
@@ -768,6 +658,16 @@ document.addEventListener('DOMContentLoaded', function () {
         var password = document.querySelector('#register-password').value;
         var role = document.querySelector('input[name="role"]:checked').value;
         var errorEl = document.querySelector('#register-error');
+
+        if (USE_API) {
+          try {
+            await apiPost('/api/auth/register/', { firstName: firstName, lastName: lastName, email: email, password: password, role: role });
+            window.location.href = 'profile.html';
+          } catch (err) {
+            if (errorEl) { errorEl.textContent = err.message; errorEl.classList.add('show'); }
+          }
+          return;
+        }
 
         var users = getUsers();
         if (users.some(function (u) { return u.email.toLowerCase() === email; })) {
@@ -781,30 +681,22 @@ document.addEventListener('DOMContentLoaded', function () {
         var userId = 'u-' + Date.now();
         var mentorId = role === 'mentor' ? 'mentor-' + userId : '';
         var newUser = {
-          id: userId,
-          firstName: firstName,
-          lastName: lastName,
-          email: email,
-          passwordHash: sha256(password),
-          role: role,
-          mentorId: mentorId,
-          preferredCategory: 'all',
-          interests: role === 'student' ? 'Пока не указаны' : '',
-          about: '',
-          registered: new Date().toLocaleDateString('ru-RU'),
-          blocked: false
+          id: userId, firstName: firstName, lastName: lastName, email: email,
+          passwordHash: sha256(password), role: role, mentorId: mentorId,
+          preferredCategory: 'all', interests: role === 'student' ? 'Пока не указаны' : '',
+          about: '', registered: new Date().toLocaleDateString('ru-RU'), blocked: false
         };
         users.push(newUser);
-        saveUsers(users);
+        save('mmUsers', users);
 
         if (role === 'mentor') {
           var mentorsMap = getMentors();
           mentorsMap[mentorId] = getOrBuildDraftMentorForUser(newUser);
-          saveMentors(mentorsMap);
+          save('mmMentors', mentorsMap);
         }
 
         localStorage.setItem('mmCurrentUserId', newUser.id);
-        setRole(newUser.role);
+        localStorage.setItem('mentorMatchRole', newUser.role);
         localStorage.setItem('mmLoggedIn', 'true');
         window.location.href = 'profile.html';
       });
@@ -812,16 +704,26 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var loginForm = document.querySelector('#login-form');
     if (loginForm) {
-      loginForm.addEventListener('submit', function (event) {
+      loginForm.addEventListener('submit', async function (event) {
         event.preventDefault();
         var email = document.querySelector('#login-email').value.trim().toLowerCase();
         var password = document.querySelector('#login-password').value;
         var error = document.querySelector('#login-error');
+
+        if (USE_API) {
+          try {
+            var res = await apiPost('/api/auth/login/', { email: email, password: password });
+            window.location.href = res.activeRole === 'admin' ? 'admin.html' : 'profile.html';
+          } catch (err) {
+            error.textContent = err.message;
+            error.classList.add('show');
+          }
+          return;
+        }
+
         var users = getUsers();
         var hash = sha256(password);
-        var found = users.find(function (u) {
-          return u.email.toLowerCase() === email && u.passwordHash === hash;
-        });
+        var found = users.find(function (u) { return u.email.toLowerCase() === email && u.passwordHash === hash; });
         if (!found) {
           error.textContent = 'Проверьте электронную почту и пароль.';
           error.classList.add('show');
@@ -833,18 +735,23 @@ document.addEventListener('DOMContentLoaded', function () {
           return;
         }
         localStorage.setItem('mmCurrentUserId', found.id);
-        setRole(found.role);
+        localStorage.setItem('mentorMatchRole', found.role);
         localStorage.setItem('mmLoggedIn', 'true');
         window.location.href = found.role === 'admin' ? 'admin.html' : 'profile.html';
       });
 
       document.querySelectorAll('[data-demo-login]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', async function () {
           var targetRole = btn.dataset.demoLogin;
+          if (USE_API) {
+            await apiPost('/api/auth/demo-login/', { role: targetRole });
+            window.location.href = targetRole === 'admin' ? 'admin.html' : 'profile.html';
+            return;
+          }
           var users = getUsers();
           var demoUser = users.find(function (u) { return u.role === targetRole && !u.blocked; }) || users[0];
           localStorage.setItem('mmCurrentUserId', demoUser.id);
-          setRole(targetRole);
+          localStorage.setItem('mentorMatchRole', targetRole);
           localStorage.setItem('mmLoggedIn', 'true');
           window.location.href = targetRole === 'admin' ? 'admin.html' : 'profile.html';
         });
@@ -863,7 +770,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var blocked = getBlocked();
     localStorage.setItem('mentorMatchSelectedMentor', id);
 
-    if (!mentor || blocked.indexOf(id) !== -1) {
+    if (!mentor || mentor.blocked || blocked.indexOf(id) !== -1) {
       holder.innerHTML = '<div class="empty-message profile-empty" style="display:block">Профиль этого ментора временно недоступен. <br><br><a class="btn btn-small" href="index.html">Вернуться в каталог</a></div>';
       return;
     }
@@ -971,27 +878,24 @@ document.addEventListener('DOMContentLoaded', function () {
     var closeBtn = document.querySelector('#close-complaint');
     var complaintForm = document.querySelector('#complaint-form');
 
-    if (openBtn && modal) {
-      openBtn.addEventListener('click', function () { modal.classList.add('show'); });
-    }
-    if (closeBtn && modal) {
-      closeBtn.addEventListener('click', function () { modal.classList.remove('show'); });
-    }
+    if (openBtn && modal) openBtn.addEventListener('click', function () { modal.classList.add('show'); });
+    if (closeBtn && modal) closeBtn.addEventListener('click', function () { modal.classList.remove('show'); });
     if (complaintForm) {
-      complaintForm.addEventListener('submit', function (event) {
+      complaintForm.addEventListener('submit', async function (event) {
         event.preventDefault();
-        var complaints = getComplaints();
-        complaints.unshift({
-          id: 'complaint-' + Date.now(),
-          mentorId: id,
-          target: mentor.name,
-          author: getFullName(getUser()),
-          reason: document.querySelector('#complaint-reason').value,
-          text: document.querySelector('#complaint-text').value.trim(),
-          status: 'Новая',
-          createdAt: new Date().toLocaleDateString('ru-RU')
-        });
-        save('mmComplaints', complaints);
+        var reason = document.querySelector('#complaint-reason').value;
+        var text = document.querySelector('#complaint-text').value.trim();
+        if (USE_API) {
+          await apiPost('/api/mentors/' + encodeURIComponent(id) + '/complaint/', { reason: reason, text: text });
+        } else {
+          var complaints = getComplaints();
+          complaints.unshift({
+            id: 'complaint-' + Date.now(), mentorId: id, target: mentor.name,
+            author: getFullName(getUser()), reason: reason, text: text,
+            status: 'Новая', createdAt: new Date().toLocaleDateString('ru-RU')
+          });
+          save('mmComplaints', complaints);
+        }
         modal.classList.remove('show');
         openBtn.textContent = 'Жалоба отправлена администратору';
         openBtn.disabled = true;
@@ -1002,16 +906,26 @@ document.addEventListener('DOMContentLoaded', function () {
   function setupProfile() {
     var root = document.querySelector('#profile-root');
     if (!root) return;
+    if (!isLoggedIn()) {
+      root.innerHTML = '<div class="personal-card"><h1>Вы не вошли в систему</h1><p class="muted">Войдите или зарегистрируйтесь, чтобы управлять своим профилем.</p><div class="edit-actions"><a class="btn btn-primary" href="login.html">Войти</a><a class="btn btn-outline" href="register.html">Регистрация</a></div></div>';
+      return;
+    }
+
     var role = getRole();
     var user = getUser();
 
-    function switchRole(nextRole) {
-      setRole(nextRole);
-      localStorage.setItem('mmLoggedIn', 'true');
-      if (nextRole === 'admin') {
-        window.location.href = 'admin.html';
+    async function switchRole(nextRole) {
+      if (USE_API) {
+        await apiPost('/api/auth/switch-role/', { role: nextRole });
       } else {
-        window.location.reload();
+        localStorage.setItem('mentorMatchRole', nextRole);
+        localStorage.setItem('mmLoggedIn', 'true');
+      }
+      if (nextRole === 'admin') window.location.href = 'admin.html';
+      else {
+        setActiveNavigation();
+        setupHeader();
+        setupProfile();
       }
     }
 
@@ -1026,11 +940,12 @@ document.addEventListener('DOMContentLoaded', function () {
     if (role === 'mentor') {
       var mentorsMap = getMentors();
       var defaultTargetId = localStorage.getItem('mmEditingMentorId') || getUserMentorId(user);
-      if (!mentorsMap[defaultTargetId]) {
-        mentorsMap[defaultTargetId] = getOrBuildDraftMentorForUser(user);
-        saveMentors(mentorsMap);
+      var mentor = mentorsMap[defaultTargetId] || getOrBuildDraftMentorForUser(user);
+      if (!USE_API && !mentorsMap[defaultTargetId]) {
+        mentorsMap[defaultTargetId] = mentor;
+        save('mmMentors', mentorsMap);
       }
-      var mentor = mentorsMap[defaultTargetId];
+
       var expItems = Array.isArray(mentor.experience) ? mentor.experience.slice() : (mentor.experience ? [mentor.experience] : []);
       if (!expItems.length) expItems = [''];
       var offersItems = Array.isArray(mentor.offers) ? mentor.offers.slice() : [];
@@ -1039,8 +954,11 @@ document.addEventListener('DOMContentLoaded', function () {
       var mentorOptionsHtml = Object.keys(mentorsMap).map(function (mId) {
         var m = mentorsMap[mId];
         var label = m.name + (mId === getUserMentorId(user) ? ' (Ваш профиль)' : '');
-        return '<option value="' + escapeHtml(mId) + '"' + (mId === defaultTargetId ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+        return '<option value="' + escapeHtml(mId) + '"' + (mId === mentor.id ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
       }).join('');
+      if (!mentorsMap[mentor.id]) {
+        mentorOptionsHtml = '<option value="' + escapeHtml(mentor.id) + '" selected>' + escapeHtml(mentor.name) + ' (Новый профиль)</option>' + mentorOptionsHtml;
+      }
 
       var orders = getOrders();
       var activeOrdersCount = orders.filter(function (o) { return o.status === 'В процессе'; }).length;
@@ -1054,7 +972,7 @@ document.addEventListener('DOMContentLoaded', function () {
               '<div class="avatar">' + escapeHtml(mentor.initials || makeInitials(mentor.firstName, mentor.lastName)) + '</div>' +
               '<div>' +
                 '<h1>' + escapeHtml(mentor.name) + '</h1>' +
-                '<p>Кабинет ментора · ' + (mentor.published !== false ? '<span class="status-inline ok">Опубликован в каталоге</span>' : '<span class="status-inline">Черновик (не опубликован)</span>') + '</p>' +
+                '<p>Кабинет ментора · ' + (mentor.published ? '<span class="status-inline ok">Опубликован в каталоге</span>' : '<span class="status-inline">Черновик (не опубликован)</span>') + '</p>' +
               '</div>' +
             '</div>' +
             profileButtons() +
@@ -1142,7 +1060,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
       }
 
-      // Interactive skills chips
       function renderSkillsEditor() {
         var holder = document.querySelector('#mentor-skills-chips');
         holder.innerHTML = skillsList.length
@@ -1158,8 +1075,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         document.querySelectorAll('[data-suggest-skill]').forEach(function (chip) {
           var s = chip.dataset.suggestSkill;
-          var active = skillsList.some(function (item) { return item.toLowerCase() === s.toLowerCase(); });
-          chip.classList.toggle('active', active);
+          chip.classList.toggle('active', skillsList.some(function (item) { return item.toLowerCase() === s.toLowerCase(); }));
         });
       }
 
@@ -1198,7 +1114,6 @@ document.addEventListener('DOMContentLoaded', function () {
       });
       renderSkillsEditor();
 
-      // Dynamic experience list
       function renderExperienceEditor() {
         var box = document.querySelector('#experience-list');
         box.innerHTML = expItems.map(function (val, idx) {
@@ -1224,7 +1139,6 @@ document.addEventListener('DOMContentLoaded', function () {
       });
       renderExperienceEditor();
 
-      // Dynamic ready offers list
       function renderOffersEditor() {
         var box = document.querySelector('#ready-offers-editor');
         if (!offersItems.length) {
@@ -1241,8 +1155,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }).join('');
         box.querySelectorAll('[data-offer-field]').forEach(function (inp) {
           inp.addEventListener('input', function () {
-            var idx = Number(inp.dataset.idx);
-            offersItems[idx][inp.dataset.offerField] = inp.value;
+            offersItems[Number(inp.dataset.idx)][inp.dataset.offerField] = inp.value;
           });
         });
         box.querySelectorAll('[data-remove-offer]').forEach(function (btn) {
@@ -1258,9 +1171,13 @@ document.addEventListener('DOMContentLoaded', function () {
       });
       renderOffersEditor();
 
-      // Save mentor profile
-      document.querySelector('#mentor-info-form').addEventListener('submit', function (event) {
+      document.querySelector('#mentor-info-form').addEventListener('submit', async function (event) {
         event.preventDefault();
+        if (newSkillInput.value.trim()) {
+          addSkillValue(newSkillInput.value);
+          newSkillInput.value = '';
+        }
+
         var fName = document.querySelector('#mentor-first-name').value.trim();
         var lName = document.querySelector('#mentor-last-name').value.trim();
         var roleTitle = document.querySelector('#mentor-role-input').value.trim();
@@ -1273,12 +1190,6 @@ document.addEventListener('DOMContentLoaded', function () {
         var extraLink = document.querySelector('#mentor-extra-link-input').value.trim();
         var certsRaw = document.querySelector('#mentor-certificates-input').value;
         var published = document.querySelector('#mentor-published-input').checked;
-
-        // Also flush any pending skill typed into input
-        if (newSkillInput.value.trim()) {
-          addSkillValue(newSkillInput.value);
-          newSkillInput.value = '';
-        }
 
         var cleanExp = expItems.map(function (s) { return s.trim(); }).filter(Boolean);
         var cleanCerts = certsRaw.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
@@ -1293,44 +1204,44 @@ document.addEventListener('DOMContentLoaded', function () {
           })
           .filter(function (o) { return o.title && o.price > 0; });
 
+        if (USE_API) {
+          await apiPost('/api/profile/mentor/', {
+            mentorId: mentor.id, firstName: fName, lastName: lName, role: roleTitle, category: category,
+            cardDescription: cardDesc || fullDesc, description: fullDesc, skills: skillsList.slice(),
+            education: education, experience: cleanExp, github: github, portfolio: portfolio || github,
+            extraLink: extraLink, certificates: cleanCerts, offers: cleanOffers, published: published
+          });
+          localStorage.setItem('mmEditingMentorId', mentor.id);
+          setupHeader();
+          setupProfile();
+          addNotice('Профиль ментора сохранён в базу данных и ' + (published ? 'обновлён в каталоге.' : 'сохранён как черновик.'));
+          return;
+        }
+
         var updatedMentor = Object.assign({}, mentor, {
-          firstName: fName,
-          lastName: lName,
-          name: (fName + ' ' + lName).trim(),
-          initials: makeInitials(fName, lName),
-          role: roleTitle,
-          category: category,
-          cardDescription: cardDesc || fullDesc,
-          description: fullDesc,
-          skills: skillsList.slice(),
-          education: education,
-          experience: cleanExp,
-          github: github,
-          portfolio: portfolio || github,
-          extraLink: extraLink,
-          certificates: cleanCerts,
-          offers: cleanOffers,
+          firstName: fName, lastName: lName, name: (fName + ' ' + lName).trim(),
+          initials: makeInitials(fName, lName), role: roleTitle, category: category,
+          cardDescription: cardDesc || fullDesc, description: fullDesc, skills: skillsList.slice(),
+          education: education, experience: cleanExp, github: github, portfolio: portfolio || github,
+          extraLink: extraLink, certificates: cleanCerts, offers: cleanOffers,
           price: cleanOffers.length ? formatPrice(cleanOffers[0].price) : (mentor.price || '15 000'),
           published: published
         });
-
         var allMentors = getMentors();
         allMentors[mentor.id] = updatedMentor;
-        saveMentors(allMentors);
-
+        save('mmMentors', allMentors);
         if (mentor.id === getUserMentorId(user)) {
-          user.firstName = fName;
-          user.lastName = lName;
-          user.mentorId = mentor.id;
-          updateUser(user);
+          user.firstName = fName; user.lastName = lName; user.mentorId = mentor.id;
+          var users = getUsers();
+          var uIdx = users.findIndex(function (u) { return u.id === user.id; });
+          if (uIdx !== -1) { users[uIdx] = user; save('mmUsers', users); }
         }
-
-        addNotice('Профиль ментора сохранён и ' + (published ? 'обновлён в каталоге.' : 'сохранён как черновик.'));
         setupHeader();
+        addNotice('Профиль ментора сохранён и ' + (published ? 'обновлён в каталоге.' : 'сохранён как черновик.'));
       });
     } else {
-      // Student cabinet
       var preferredCat = user.preferredCategory || 'all';
+      var notifChecked = USE_API ? Boolean(user.notificationsEnabled) : localStorage.getItem('mmNotifications') === 'true';
       root.innerHTML =
         '<div class="personal-card">' +
           '<div class="personal-head">' +
@@ -1368,33 +1279,55 @@ document.addEventListener('DOMContentLoaded', function () {
           '</form>' +
           '<section class="account-settings">' +
             '<h2>Настройки аккаунта</h2>' +
-            '<label class="check-line"><input id="notification-setting" type="checkbox" ' + (localStorage.getItem('mmNotifications') === 'true' ? 'checked' : '') + '> Получать уведомления о новых сообщениях и офферах</label>' +
+            '<label class="check-line"><input id="notification-setting" type="checkbox" ' + (notifChecked ? 'checked' : '') + '> Получать уведомления о новых сообщениях и офферах</label>' +
             '<h3>Заблокированные менторы</h3>' +
             '<div id="blocked-list"></div>' +
           '</section>' +
         '</div>';
 
-      document.querySelector('#student-profile-form').addEventListener('submit', function (event) {
+      document.querySelector('#student-profile-form').addEventListener('submit', async function (event) {
         event.preventDefault();
-        user.firstName = document.querySelector('#profile-first-name').value.trim();
-        user.lastName = document.querySelector('#profile-last-name').value.trim();
+        var firstName = document.querySelector('#profile-first-name').value.trim();
+        var lastName = document.querySelector('#profile-last-name').value.trim();
         var dirSelect = document.querySelector('#profile-direction').value;
         var interestsVal = document.querySelector('#profile-interests').value.trim();
         if (dirSelect === 'all' && interestsVal && interestsVal !== 'Пока не указаны') {
           var inferred = inferCategoryFromInterests(interestsVal);
           if (inferred) dirSelect = inferred;
         }
+        var aboutVal = document.querySelector('#profile-about').value.trim();
+        var notif = document.querySelector('#notification-setting').checked;
+
+        if (USE_API) {
+          await apiPost('/api/profile/student/', {
+            firstName: firstName, lastName: lastName, preferredCategory: dirSelect,
+            interests: interestsVal || 'Пока не указаны', about: aboutVal, notificationsEnabled: notif
+          });
+          setupProfile();
+          setupHeader();
+          addNotice('Личные данные сохранены в базу данных. В каталоге будет подобрано выбранное направление.');
+          return;
+        }
+
+        user.firstName = firstName;
+        user.lastName = lastName;
         user.preferredCategory = dirSelect;
         user.interests = interestsVal || 'Пока не указаны';
-        user.about = document.querySelector('#profile-about').value.trim();
-        updateUser(user);
-        addNotice('Личные данные сохранены. В каталоге будет подобрано выбранное направление.');
+        user.about = aboutVal;
+        var users = getUsers();
+        var uIdx = users.findIndex(function (u) { return u.id === user.id; });
+        if (uIdx !== -1) { users[uIdx] = user; save('mmUsers', users); }
         setupProfile();
         setupHeader();
+        addNotice('Личные данные сохранены. В каталоге будет подобрано выбранное направление.');
       });
 
-      document.querySelector('#notification-setting').addEventListener('change', function (event) {
-        localStorage.setItem('mmNotifications', event.target.checked);
+      document.querySelector('#notification-setting').addEventListener('change', async function (event) {
+        if (USE_API) {
+          await apiPost('/api/profile/student/', { notificationsEnabled: event.target.checked });
+        } else {
+          localStorage.setItem('mmNotifications', event.target.checked);
+        }
       });
       renderBlockedList();
     }
@@ -1416,7 +1349,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     list.innerHTML = blocked.map(function (id) {
       var name = mentorsMap[id] ? mentorsMap[id].name : id;
-      return '<div class="blocked-user"><span>' + escapeHtml(name) + '</span><button class="btn btn-small unblock-button" data-unblock="' + escapeHtml(id) + '">Разблокировать</button></div>';
+      return '<div class="blocked-user"><span>' + escapeHtml(name) + '</span>' +
+        (USE_API ? '<span class="muted">Заблокирован модератором</span>' : '<button class="btn btn-small unblock-button" data-unblock="' + escapeHtml(id) + '">Разблокировать</button>') +
+        '</div>';
     }).join('');
     document.querySelectorAll('[data-unblock]').forEach(function (button) {
       button.addEventListener('click', function () {
@@ -1427,9 +1362,14 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  function setupChat() {
+  async function setupChat() {
     var root = document.querySelector('#chat-root');
     if (!root) return;
+    if (!isLoggedIn()) {
+      root.innerHTML = '<div class="personal-card"><h1>Доступ к чатам</h1><p class="muted">Войдите в аккаунт, чтобы переписываться с менторами и учениками.</p><div class="edit-actions"><a class="btn btn-primary" href="login.html">Войти</a><a class="btn btn-outline" href="register.html">Регистрация</a></div></div>';
+      return;
+    }
+
     var mentorsMap = getMentors();
     var role = getRole();
     var params = new URLSearchParams(window.location.search);
@@ -1439,15 +1379,16 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!mentorsMap[selected]) selected = 'anna';
     localStorage.setItem('mentorMatchSelectedMentor', selected);
 
-    var chats = getChats();
-    if (!chats[selected]) {
-      chats[selected] = {
-        id: selected,
-        mentorId: selected,
-        studentName: getFullName(getUser()),
-        messages: []
-      };
-      saveChats(chats);
+    if (USE_API) {
+      if (!getChats()[selected]) {
+        await apiPost('/api/chats/' + encodeURIComponent(selected) + '/ensure/', {});
+      }
+    } else {
+      var chats = getChats();
+      if (!chats[selected]) {
+        chats[selected] = { id: selected, mentorId: selected, studentName: getFullName(getUser()), messages: [] };
+        save('mmChats', chats);
+      }
     }
 
     function render() {
@@ -1556,8 +1497,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var messages = document.querySelector('#messages');
       if (!messages) return;
 
-      var offers = getOffers().filter(function (offer) { return offer.chat === selected; });
-      offers.forEach(function (offer) {
+      getOffers().filter(function (offer) { return offer.chat === selected; }).forEach(function (offer) {
         var card = document.createElement('div');
         card.className = 'offer-message';
         var statusClass = offer.status === 'Принят' ? 'ok' : offer.status === 'Отклонён' || offer.status === 'Отозван' ? 'muted' : 'pending';
@@ -1579,8 +1519,7 @@ document.addEventListener('DOMContentLoaded', function () {
         messages.appendChild(card);
       });
 
-      var payments = getPaymentNotices().filter(function (p) { return p.chat === selected; });
-      payments.forEach(function (p) {
+      getPaymentNotices().filter(function (p) { return p.chat === selected; }).forEach(function (p) {
         var card = document.createElement('div');
         card.className = 'offer-message payment-card';
         card.innerHTML =
@@ -1605,35 +1544,31 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     }
 
-    function changeOffer(id, action) {
-      var offers = getOffers();
-      var offer = offers.find(function (item) { return item.id === id; });
-      if (!offer || offer.status !== 'Отправлен') return;
-      var activeThread = getChats()[selected];
-      var activeMentor = mentorsMap[activeThread.mentorId] || mentorsMap.anna;
-
-      if (action === 'accept') {
-        offer.status = 'Принят';
-        var orders = getOrders();
-        if (!orders.some(function (order) { return order.offerId === id; })) {
-          orders.unshift({
-            id: 'order-' + Date.now(),
-            offerId: id,
-            mentor: activeMentor.id,
-            mentorName: activeMentor.name,
-            student: activeThread.studentName || getFullName(getUser()),
-            description: offer.description,
-            price: formatPrice(offer.amount),
-            status: 'В процессе',
-            createdAt: new Date().toLocaleDateString('ru-RU'),
-            fromOffer: true
-          });
-          save('mmOrders', orders);
+    async function changeOffer(id, action) {
+      if (USE_API) {
+        await apiPost('/api/offers/' + encodeURIComponent(id) + '/action/', { action: action });
+      } else {
+        var offers = getOffers();
+        var offer = offers.find(function (item) { return item.id === id; });
+        if (!offer || offer.status !== 'Отправлен') return;
+        var activeThread = getChats()[selected];
+        var activeMentor = mentorsMap[activeThread.mentorId] || mentorsMap.anna;
+        if (action === 'accept') {
+          offer.status = 'Принят';
+          var orders = getOrders();
+          if (!orders.some(function (order) { return order.offerId === id; })) {
+            orders.unshift({
+              id: 'order-' + Date.now(), offerId: id, mentor: activeMentor.id, mentorName: activeMentor.name,
+              student: activeThread.studentName || getFullName(getUser()), description: offer.description,
+              price: formatPrice(offer.amount), status: 'В процессе', createdAt: new Date().toLocaleDateString('ru-RU'), fromOffer: true
+            });
+            save('mmOrders', orders);
+          }
         }
+        if (action === 'reject') offer.status = 'Отклонён';
+        if (action === 'withdraw') offer.status = 'Отозван';
+        save('mmOffers', offers);
       }
-      if (action === 'reject') offer.status = 'Отклонён';
-      if (action === 'withdraw') offer.status = 'Отозван';
-      save('mmOffers', offers);
       render();
       var notice = document.querySelector('#chat-notice');
       if (action === 'accept') { notice.textContent = 'Оффер принят! Заказ создан со статусом «В процессе» и добавлен в «Мои заказы».'; notice.classList.add('show'); }
@@ -1641,58 +1576,56 @@ document.addEventListener('DOMContentLoaded', function () {
       if (action === 'withdraw') { notice.textContent = 'Оффер отозван.'; notice.classList.add('show'); }
     }
 
-    function handlePaymentAction(id, action) {
-      var list = getPaymentNotices();
-      var item = list.find(function (p) { return p.id === id; });
-      if (!item || item.status !== 'Ожидает подтверждения') return;
-      var activeThread = getChats()[selected];
-      var activeMentor = mentorsMap[activeThread.mentorId] || mentorsMap.anna;
-
-      if (action === 'confirm') {
-        item.status = 'Подтверждена';
-        var orders = getOrders();
-        if (!orders.some(function (o) { return o.paymentId === id; })) {
-          orders.unshift({
-            id: 'order-' + Date.now(),
-            paymentId: id,
-            mentor: activeMentor.id,
-            mentorName: activeMentor.name,
-            student: item.studentName,
-            description: item.description,
-            price: formatPrice(item.amount),
-            status: 'В процессе',
-            createdAt: new Date().toLocaleDateString('ru-RU'),
-            fromOffer: false
-          });
-          save('mmOrders', orders);
-        }
+    async function handlePaymentAction(id, action) {
+      if (USE_API) {
+        await apiPost('/api/payments/' + encodeURIComponent(id) + '/action/', { action: action });
       } else {
-        item.status = 'Не подтверждена';
+        var list = getPaymentNotices();
+        var item = list.find(function (p) { return p.id === id; });
+        if (!item || item.status !== 'Ожидает подтверждения') return;
+        var activeThread = getChats()[selected];
+        var activeMentor = mentorsMap[activeThread.mentorId] || mentorsMap.anna;
+        if (action === 'confirm') {
+          item.status = 'Подтверждена';
+          var orders = getOrders();
+          if (!orders.some(function (o) { return o.paymentId === id; })) {
+            orders.unshift({
+              id: 'order-' + Date.now(), paymentId: id, mentor: activeMentor.id, mentorName: activeMentor.name,
+              student: item.studentName, description: item.description, price: formatPrice(item.amount),
+              status: 'В процессе', createdAt: new Date().toLocaleDateString('ru-RU'), fromOffer: false
+            });
+            save('mmOrders', orders);
+          }
+        } else {
+          item.status = 'Не подтверждена';
+        }
+        save('mmPaymentNotices', list);
       }
-      save('mmPaymentNotices', list);
       render();
       var notice = document.querySelector('#chat-notice');
-      if (action === 'confirm') {
-        notice.textContent = 'Оплата подтверждена! Заказ создан и доступен в разделе «Мои заказы».';
-      } else {
-        notice.textContent = 'Получение средств не подтверждено. Заказ не создан — уточните детали в чате.';
-      }
+      notice.textContent = action === 'confirm'
+        ? 'Оплата подтверждена! Заказ доступен в разделе «Мои заказы».'
+        : 'Получение средств не подтверждено. Заказ не создан — уточните детали в чате.';
       notice.classList.add('show');
     }
 
     function bindChat(activeThread, activeMentor, user) {
-      document.querySelector('#chat-form').addEventListener('submit', function (event) {
+      document.querySelector('#chat-form').addEventListener('submit', async function (event) {
         event.preventDefault();
         var input = document.querySelector('#chat-input');
         var text = input.value.trim();
         if (!text) return;
-        var allChats = getChats();
-        allChats[selected].messages.push({
-          sender: role === 'mentor' ? 'mentor' : 'student',
-          text: text,
-          time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
-        });
-        saveChats(allChats);
+        if (USE_API) {
+          await apiPost('/api/chats/' + encodeURIComponent(selected) + '/messages/', { text: text });
+        } else {
+          var allChats = getChats();
+          allChats[selected].messages.push({
+            sender: role === 'mentor' ? 'mentor' : 'student',
+            text: text,
+            time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+          });
+          save('mmChats', allChats);
+        }
         render();
       });
 
@@ -1710,7 +1643,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
 
       var offerForm = document.querySelector('#offer-form');
-      if (offerForm) offerForm.addEventListener('submit', function (event) {
+      if (offerForm) offerForm.addEventListener('submit', async function (event) {
         event.preventDefault();
         var desc = document.querySelector('#offer-description').value.trim();
         var amount = Number(document.querySelector('#offer-amount').value);
@@ -1734,22 +1667,29 @@ document.addEventListener('DOMContentLoaded', function () {
           return;
         }
 
+        if (USE_API) {
+          try {
+            await apiPost('/api/chats/' + encodeURIComponent(selected) + '/offers/', {
+              description: desc, amount: amount, card: digits
+            });
+            render();
+          } catch (err) {
+            errorEl.textContent = err.message;
+            errorEl.classList.add('show');
+          }
+          return;
+        }
+
         var offers = getOffers();
         if (offers.some(function (o) { return o.chat === selected && o.status === 'Отправлен'; })) {
           errorEl.textContent = 'В этом чате уже есть активный оффер в статусе «Отправлен». Дождитесь ответа ученика или отзовите его.';
           errorEl.classList.add('show');
           return;
         }
-
         offers.push({
-          id: 'offer-' + Date.now(),
-          chat: selected,
-          mentorId: activeMentor.id,
-          description: desc,
-          amount: formatPrice(amount),
-          card: digits.replace(/(\d{4})(?=\d)/g, '$1 '),
-          status: 'Отправлен',
-          createdAt: new Date().toLocaleDateString('ru-RU')
+          id: 'offer-' + Date.now(), chat: selected, mentorId: activeMentor.id,
+          description: desc, amount: formatPrice(amount), card: digits.replace(/(\d{4})(?=\d)/g, '$1 '),
+          status: 'Отправлен', createdAt: new Date().toLocaleDateString('ru-RU')
         });
         save('mmOffers', offers);
         render();
@@ -1761,22 +1701,21 @@ document.addEventListener('DOMContentLoaded', function () {
       if (closePay) closePay.addEventListener('click', function () { document.querySelector('#payment-modal').classList.remove('show'); });
 
       var paymentForm = document.querySelector('#payment-form');
-      if (paymentForm) paymentForm.addEventListener('submit', function (event) {
+      if (paymentForm) paymentForm.addEventListener('submit', async function (event) {
         event.preventDefault();
         var desc = document.querySelector('#payment-description').value.trim();
         var amount = document.querySelector('#payment-amount').value.trim();
-        var payments = getPaymentNotices();
-        payments.push({
-          id: 'pay-' + Date.now(),
-          chat: selected,
-          mentorId: activeMentor.id,
-          studentName: activeThread.studentName || getFullName(user),
-          description: desc,
-          amount: formatPrice(amount),
-          status: 'Ожидает подтверждения',
-          createdAt: new Date().toLocaleDateString('ru-RU')
-        });
-        save('mmPaymentNotices', payments);
+        if (USE_API) {
+          await apiPost('/api/chats/' + encodeURIComponent(selected) + '/payments/', { description: desc, amount: amount });
+        } else {
+          var payments = getPaymentNotices();
+          payments.push({
+            id: 'pay-' + Date.now(), chat: selected, mentorId: activeMentor.id,
+            studentName: activeThread.studentName || getFullName(user), description: desc,
+            amount: formatPrice(amount), status: 'Ожидает подтверждения', createdAt: new Date().toLocaleDateString('ru-RU')
+          });
+          save('mmPaymentNotices', payments);
+        }
         render();
         var notice = document.querySelector('#chat-notice');
         if (notice) {
@@ -1792,6 +1731,11 @@ document.addEventListener('DOMContentLoaded', function () {
   function setupOrders() {
     var root = document.querySelector('#orders-root');
     if (!root) return;
+    if (!isLoggedIn()) {
+      root.innerHTML = '<div class="personal-card"><h1>Доступ к заказам</h1><p class="muted">Войдите в аккаунт, чтобы просматривать свои заказы.</p><div class="edit-actions"><a class="btn btn-primary" href="login.html">Войти</a></div></div>';
+      return;
+    }
+
     var mentorsMap = getMentors();
     var role = getRole();
     var orders = getOrders();
@@ -1875,13 +1819,18 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     document.querySelectorAll('[data-order]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var list = getOrders();
-        var order = list.find(function (item) { return item.id === button.dataset.id; });
-        if (!order || order.status !== 'В процессе') return;
-        order.status = button.dataset.order === 'complete' ? 'Завершён' : 'Отменён';
-        save('mmOrders', list);
-        addNotice(order.status === 'Завершён' ? 'Заказ завершён.' : 'Заказ отменён.');
+      button.addEventListener('click', async function () {
+        var action = button.dataset.order;
+        if (USE_API) {
+          await apiPost('/api/orders/' + encodeURIComponent(button.dataset.id) + '/status/', { action: action });
+        } else {
+          var list = getOrders();
+          var order = list.find(function (item) { return item.id === button.dataset.id; });
+          if (!order || order.status !== 'В процессе') return;
+          order.status = action === 'complete' ? 'Завершён' : 'Отменён';
+          save('mmOrders', list);
+        }
+        addNotice(action === 'complete' ? 'Заказ завершён.' : 'Заказ отменён.');
         setupOrders();
       });
     });
@@ -1901,23 +1850,25 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     }
 
-    document.querySelector('#review-form').addEventListener('submit', function (event) {
+    document.querySelector('#review-form').addEventListener('submit', async function (event) {
       event.preventDefault();
       var orderId = document.querySelector('#review-order-id').value;
-      var order = getOrders().find(function (item) { return item.id === orderId; });
-      if (!order) return;
-      var list = getReviews();
-      list.unshift({
-        id: 'review-' + Date.now(),
-        orderId: order.id,
-        mentor: order.mentor,
-        author: getFullName(user),
-        rating: Number(document.querySelector('#review-rating').value),
-        text: document.querySelector('#review-text').value.trim(),
-        createdAt: new Date().toLocaleDateString('ru-RU'),
-        hidden: false
-      });
-      save('mmReviews', list);
+      var rating = Number(document.querySelector('#review-rating').value);
+      var text = document.querySelector('#review-text').value.trim();
+
+      if (USE_API) {
+        await apiPost('/api/orders/' + encodeURIComponent(orderId) + '/review/', { rating: rating, text: text });
+      } else {
+        var order = getOrders().find(function (item) { return item.id === orderId; });
+        if (!order) return;
+        var list = getReviews();
+        list.unshift({
+          id: 'review-' + Date.now(), orderId: order.id, mentor: order.mentor,
+          author: getFullName(user), rating: rating, text: text,
+          createdAt: new Date().toLocaleDateString('ru-RU'), hidden: false
+        });
+        save('mmReviews', list);
+      }
       document.querySelector('#review-form').classList.remove('show');
       addNotice('Отзыв опубликован и добавлен в профиль ментора.');
       setupOrders();
@@ -1938,9 +1889,13 @@ document.addEventListener('DOMContentLoaded', function () {
             '<a class="btn btn-outline" href="index.html">На главную</a>' +
           '</div>' +
         '</div>';
-      document.querySelector('#switch-to-admin').addEventListener('click', function () {
-        setRole('admin');
-        localStorage.setItem('mmLoggedIn', 'true');
+      document.querySelector('#switch-to-admin').addEventListener('click', async function () {
+        if (USE_API) {
+          await apiPost('/api/auth/switch-role/', { role: 'admin' });
+        } else {
+          localStorage.setItem('mentorMatchRole', 'admin');
+          localStorage.setItem('mmLoggedIn', 'true');
+        }
         window.location.reload();
       });
       return;
@@ -1991,7 +1946,7 @@ document.addEventListener('DOMContentLoaded', function () {
           '<div class="admin-list">' +
             Object.keys(mentorsMap).map(function (id) {
               var m = mentorsMap[id];
-              var isBlocked = blocked.indexOf(id) !== -1;
+              var isBlocked = Boolean(m.blocked) || blocked.indexOf(id) !== -1;
               return '<div class="admin-row">' +
                 '<span><b>' + escapeHtml(m.name) + (isBlocked ? ' <span class="badge-danger">Скрыт / заблокирован</span>' : '') + '</b>' +
                 '<small>' + escapeHtml(m.role) + ' · ' + escapeHtml(CATEGORY_LABELS[m.category] || 'Ментор') + '</small></span>' +
@@ -2037,55 +1992,77 @@ document.addEventListener('DOMContentLoaded', function () {
         '</section>' +
       '</div>';
 
-    document.querySelector('#exit-admin').addEventListener('click', function () {
-      setRole('student');
+    document.querySelector('#exit-admin').addEventListener('click', async function () {
+      if (USE_API) await apiPost('/api/auth/switch-role/', { role: 'student' });
+      else localStorage.setItem('mentorMatchRole', 'student');
       window.location.href = 'profile.html';
     });
 
-    document.querySelector('#reset-demo-btn').addEventListener('click', function () {
-      resetDemoData();
-      setRole('admin');
+    document.querySelector('#reset-demo-btn').addEventListener('click', async function () {
+      if (USE_API) {
+        await apiPost('/api/admin/reset/', {});
+      } else {
+        resetLocalDemoData();
+        localStorage.setItem('mentorMatchRole', 'admin');
+      }
       addNotice('Демо-данные сброшены к исходному состоянию.');
       setupAdmin();
     });
 
     document.querySelectorAll('[data-admin-user]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var list = getUsers();
-        var target = list.find(function (u) { return u.id === button.dataset.adminUser; });
-        if (target) target.blocked = !target.blocked;
-        saveUsers(list);
+      button.addEventListener('click', async function () {
+        if (USE_API) {
+          await apiPost('/api/admin/users/' + encodeURIComponent(button.dataset.adminUser) + '/toggle-block/', {});
+        } else {
+          var list = getUsers();
+          var target = list.find(function (u) { return u.id === button.dataset.adminUser; });
+          if (target) target.blocked = !target.blocked;
+          save('mmUsers', list);
+        }
         setupAdmin();
       });
     });
 
     document.querySelectorAll('[data-admin-block]').forEach(function (button) {
-      button.addEventListener('click', function () {
+      button.addEventListener('click', async function () {
         var id = button.dataset.adminBlock;
-        var next = getBlocked();
-        if (next.indexOf(id) === -1) next.push(id);
-        else next = next.filter(function (item) { return item !== id; });
-        save('mmBlockedMentors', next);
+        if (USE_API) {
+          await apiPost('/api/admin/mentors/' + encodeURIComponent(id) + '/toggle-block/', {});
+        } else {
+          var next = getBlocked();
+          if (next.indexOf(id) === -1) next.push(id);
+          else next = next.filter(function (item) { return item !== id; });
+          save('mmBlockedMentors', next);
+        }
         setupAdmin();
       });
     });
 
     document.querySelectorAll('[data-admin-review]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var list = getReviews();
-        var item = list.find(function (review) { return review.id === button.dataset.adminReview; });
-        if (item) item.hidden = !item.hidden;
-        save('mmReviews', list);
+      button.addEventListener('click', async function () {
+        if (USE_API) {
+          await apiPost('/api/admin/reviews/' + encodeURIComponent(button.dataset.adminReview) + '/toggle-hide/', {});
+        } else {
+          var list = getReviews();
+          var item = list.find(function (review) { return review.id === button.dataset.adminReview; });
+          if (item) item.hidden = !item.hidden;
+          save('mmReviews', list);
+        }
         setupAdmin();
       });
     });
 
     document.querySelectorAll('[data-admin-complaint]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var list = getComplaints();
-        var item = list.find(function (c) { return c.id === button.dataset.adminComplaint; });
-        if (item) item.status = button.dataset.action || 'Рассмотрена';
-        save('mmComplaints', list);
+      button.addEventListener('click', async function () {
+        var actionStatus = button.dataset.action || 'Рассмотрена';
+        if (USE_API) {
+          await apiPost('/api/admin/complaints/' + encodeURIComponent(button.dataset.adminComplaint) + '/resolve/', { status: actionStatus });
+        } else {
+          var list = getComplaints();
+          var item = list.find(function (c) { return c.id === button.dataset.adminComplaint; });
+          if (item) item.status = actionStatus;
+          save('mmComplaints', list);
+        }
         setupAdmin();
       });
     });
@@ -2097,7 +2074,7 @@ document.addEventListener('DOMContentLoaded', function () {
   setupAuth();
   setupMentorProfile();
   setupProfile();
-  setupChat();
+  await setupChat();
   setupOrders();
   setupAdmin();
 });
